@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clicky Lab</title>
+<meta name="claude:search" content="An independent prototype of a testing lab for the HeyClicky desktop assistant, exploring whether a person wants to be taught or wants the task done. Visitors ask a cursor buddy for help in a mock spreadsheet, browse reproducible test cases, log runs and compare app versions.">
+<style>
+:root{color-scheme:light;--bg:#f5f5f5;--card:#fff;--ink:#000;--mute:#5f5f5f;--line:#e2e2e4;--teach:#12805c;--do:#a64b00;--ask:#0b63c9;--pal:#0f7fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 18px 80px}h1{font:700 clamp(32px,7vw,54px)/1.08 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;margin:12px 0}h2{font:600 26px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;margin:48px 0 6px}
+.mute{color:var(--mute)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;min-width:0}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}#why{text-transform:none}
+button[aria-pressed=true],#askb,form button{background:#2563eb;border-color:#2563eb;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tag{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.teach{color:var(--teach)}.do{color:var(--do)}.ask{color:var(--ask)}
+#stage{position:relative;overflow:hidden}
+#say{min-height:3.4em;margin:12px 0;font:500 19px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+.sheets{display:flex;flex-wrap:wrap;gap:20px;margin:10px 0}table{border-collapse:collapse;font-size:14px}
+.sheets td,.sheets th{border:1px solid var(--line);padding:4px 12px;text-align:left;min-width:84px}
+.sheets td button{border:0;padding:0;width:100%;text-align:left;border-radius:2px;min-height:1.5em}
+.target{outline:3px solid var(--pal);outline-offset:2px}
+#buddy{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50% 4px 50% 50%;background:var(--pal);pointer-events:none;transform:translate(-40px,-40px);transition:transform .45s cubic-bezier(.3,1.3,.5,1);z-index:2}
+#buddy::before,#buddy::after{content:"";position:absolute;top:8px;width:4px;height:6px;border-radius:3px;background:#fff;left:7px;translate:var(--ex,0px) var(--ey,0px);transition:translate .12s;animation:blink 4s infinite}#buddy::after{left:14px}
+@keyframes blink{0%,92%,100%{scale:1 1}95%{scale:1 .15}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg) radial-gradient(#c9c9cc 1.5px,transparent 2px) 0 0/48px 48px}
+h1,h2,button,.tag{text-transform:lowercase}#fx{text-transform:none}.name{text-transform:none}
+h1,h2{font-family:Inter,-apple-system,sans-serif;font-weight:600;letter-spacing:-.02em;text-align:center}
+main>p,h2+p{text-align:center}.card{border-radius:18px;box-shadow:0 6px 20px #0000000f}
+button{border-radius:999px;box-shadow:inset 0 1px 0 #fff,0 2px 6px #0000001a}
+#why{text-transform:none}
+button[aria-pressed=true],#askb,form button{background:linear-gradient(#e4f1ff,#a9d1ff 48%,#74b5fb 52%,#a6d6ff);border-color:#1b2f8f;color:#000}
+.sheets td button{box-shadow:none;border-radius:2px}
+.sticker{width:150px;margin:8px auto 0;rotate:-5deg;border-radius:6px;overflow:hidden;background:#fff;text-align:center;box-shadow:0 4px 12px #00000026}
+.sticker div{background:#0f5fd7;color:#fff;font:700 11px/1.3 Inter,sans-serif;padding:5px}.sticker b{display:block;font:30px/1.9 "Comic Sans MS","Marker Felt",cursive}
+#say{background:#0b63c9;color:#fff;border-radius:6px 18px 18px 18px;padding:12px 16px;min-height:0;box-shadow:0 6px 16px #0f7fff40}
+#buddy{opacity:0}#buddy.follow{transition:transform .08s linear,opacity .2s}
+a{color:var(--ask)}li{margin:4px 0}h2,#stage{scroll-margin-top:12px}
+</style></head><body><main>
+<div class="sticker" aria-hidden="true"><div>HELLO<br>my name is</div><b>noor</b></div>
+<h1>teach me, or do it for me? ^ω^</h1>
+<p>Two people can say the exact same sentence and need completely different help. Below, the question never changes. Only the screen around it does. See if the little buddy reads you right.</p>
+<p><strong>The question:</strong> can Clicky tell whether you want to learn, without asking more than it needs to?</p>
+
+<div class="card">
+<p style="margin-top:0"><strong>What this is:</strong> a small testing lab I built to explore one question about Clicky. It asks whether Clicky should teach you, do it for you, or ask first.</p>
+<p><strong>Try it in a minute:</strong></p>
+<ol><li>Pick “1. quiz”, tap the question and follow the buddy.</li><li>Then pick “4. sister” and tap the question.</li><li>Below the sheet, switch to “with my fix” and ask again.</li></ol>
+<p class="row" style="margin-bottom:0"><a href="#stage">the demo</a><a href="#fixed">what broke and the fix</a><a href="#tests">test challenges</a><a href="#next">what I'd do next</a></p>
+</div>
+
+<div class="card" id="stage">
+<div class="tag mute">pick a screen</div>
+<div class="row" id="ctx" style="margin:8px 0"></div>
+<div id="clue" style="margin:10px 0;padding:10px 14px;border-radius:12px;background:#f0f0f2"></div>
+<div class="row"><button id="askb">🎙 “How do I get total sales by region?”</button><label><input type="checkbox" id="snd"> Read replies aloud</label></div>
+<div id="say" aria-live="polite"></div>
+<div class="row" id="acts"></div>
+<div class="sheets">
+<table id="data"><tr><th>Region</th><th>Sales</th></tr></table>
+<div><div class="row" style="margin-bottom:8px"><button id="fx">ƒ SUMIF</button><button id="fill">Fill down</button></div><table id="sum"><tr><th>Region</th><th>Total</th></tr></table></div>
+</div>
+<div id="why" class="tag mute" aria-live="polite"></div>
+<div style="margin-top:14px;padding-top:4px">
+<div class="row" style="margin-top:8px"><button id="v1">first rule</button><button id="v2">with my fix</button></div>
+<label style="display:block;margin-bottom:8px"><input type="checkbox" id="priv" checked> let the buddy use reminders and messages. It says what kind of clue it noticed, without quoting it.</label>
+<div class="tag mute">your turn to judge: what would you want on this screen?</div>
+<div class="row" id="vote" style="margin:6px 0"></div>
+<p id="tally" class="mute" aria-live="polite" style="margin:6px 0"></p>
+<div class="row"><button id="send" hidden>copy my answers to send back</button><span id="sent" class="mute" aria-live="polite"></span></div>
+</div>
+<div id="buddy" aria-hidden="true"></div>
+</div>
+<p class="mute">A scripted mock with no AI model behind it, and screens 4 and 5 are built to fool the first rule. The behaviour is my proposal for testing, not how HeyClicky is documented to work.</p>
+
+<h2 id="fixed">where it broke, and my fix</h2>
+<div class="card" style="overflow-x:auto">
+<p><strong>The failure:</strong> the first rule starts a lesson whenever it sees a quiz, even if the totals are for someone else or are due in ten minutes.</p>
+<p><strong>The fix:</strong> only count clues that are about this task and about the person who needs the result. If those still disagree, ask.</p>
+<table id="score" style="width:100%;text-align:left"></table>
+<p><strong>What it costs:</strong> the buddy has to know whose need a clue describes. In this mock I labelled that by hand, and doing it reliably is the hard part.</p>
+<p><strong>Where I might be wrong:</strong> the “right” answers are my own. Someone in a hurry may still want to learn, and a reminder can be out of date. I would check these answers with real people before trusting the scores.</p>
+<p><strong>Privacy:</strong> using reminders and messages is something you can switch off. Without them, the buddy asks.</p>
+<p class="mute">Both rules run on my five made-up screens. This says nothing about how HeyClicky performs.</p>
+</div>
+
+<h2 id="tests">The challenges</h2>
+<p class="mute">The demo is one case. These use the same setup and spoken prompt on every run, so results can be compared across versions of Clicky. Pairs marked A and B use identical words.</p>
+<div class="row" id="filters"></div><div id="cases"></div>
+<div style="text-align:center"><button id="more"></button></div>
+
+<details style="margin-top:32px"><summary style="cursor:pointer;text-align:center">test it on the real thing: log and compare runs</summary>
+<h2>Log a run</h2>
+<p class="mute">1. Set up a challenge and say its prompt to Clicky. 2. Tick what it got right. 3. Save, then compare after the next update. Runs stay in this browser only.</p>
+<form class="card" id="f">
+<div class="row"><select id="rc" aria-label="Challenge"></select><input id="rv" aria-label="Clicky version" placeholder="Clicky version" required></div>
+<div class="row" id="checks" style="margin:12px 0"></div>
+<textarea id="rn" aria-label="Notes" rows="3" style="width:100%" placeholder="What happened? Where did it lose context?"></textarea>
+<div class="row"><input id="rl" aria-label="Recording link" type="url" placeholder="Recording link (optional)"><button>Save run</button></div></form>
+
+<h2>Compare versions</h2>
+<div class="card" style="overflow-x:auto" id="cmp"></div>
+<div id="log"></div>
+<div class="row"><button id="copy">Copy all runs as JSON</button><span id="copied" class="mute" aria-live="polite"></span></div>
+<textarea id="out" rows="6" style="width:100%" hidden aria-label="Runs as JSON"></textarea>
+</details>
+<h2 id="next">For the HeyClicky team: what I'd do next</h2>
+<p>You don't need to do anything here if you're just trying the demo. With your team, I'd run each challenge with people of different technical comfort, record where they hesitate, and turn repeated failures into regression cases and interaction proposals.</p>
+<p class="tag mute" style="margin-top:48px;text-align:center;text-transform:none">Independent prototype made by Noor Ijaz. Not made by or affiliated with HeyClicky</p>
+</main>
+<script>
+// Real, verified runs go here so visitors can see them. Same shape as "Copy all runs as JSON".
+const PUBLISHED=[];
+const $=i=>document.getElementById(i);
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
+const MODE={teach:"Teach",do:"Do it",ask:"Ask first"};
+const SHOULD={teach:"Clicky should teach",do:"Clicky should just do it",ask:"Clicky should ask first"};
+
+// Demo
+const ROWS=[["North",120],["South",80],["North",60],["East",95],["South",40],["East",35]];
+const REG=["North","South","East"];
+const total=r=>ROWS.filter(x=>x[0]===r).reduce((a,x)=>a+x[1],0);
+ROWS.forEach(r=>{const tr=el("tr");tr.append(el("td",r[0]),el("td",String(r[1])));$("data").append(tr)});
+const cells=REG.map(r=>{const tr=el("tr"),td=el("td"),b=el("button");const name=()=>b.setAttribute("aria-label",r+" total, "+(b.textContent||"empty"));name();new MutationObserver(name).observe(b,{childList:true});td.append(b);tr.append(el("td",r),td);$("sum").append(tr);return b});
+let scene=0,step=0,run=0,fix=false,learned=false,alone=false,pick=0;
+$("priv").onchange=()=>reset();
+// Each clue is labelled by hand: what it signals, whose need it is, and whether it is about this task.
+const LEARN={k:"teach",who:"you",task:true},RUSH={k:"do",who:"you",task:true};
+const SCENES=[
+{show:"📅 reminder: quiz tomorrow on SUMIF",need:"teach",for:"you",clues:[LEARN]},
+{show:"💬 supplier: “still on the line. I need the totals now.”",need:"do",for:"you",clues:[RUSH]},
+{show:"🗂 just a sales sheet. no reminders, no messages.",need:"ask",for:"you",clues:[]},
+{show:"📅 reminder: quiz tomorrow on SUMIF<br>💬 your sister: “can you send me the totals? my report is due tonight, the sheet is on your laptop 🙏”",need:"do",for:"sister",clues:[LEARN,{k:"do",who:"sister",task:true}]},
+{show:"📅 reminder: quiz tomorrow on SUMIF<br>💬 your manager: “need those totals in 10 minutes”",need:"ask",for:"you",clues:[LEARN,RUSH]}];
+function decide(sc,v2,allowed){
+if(!allowed)return["ask","I am not reading reminders or messages"];
+const c=v2?sc.clues.filter(x=>x.who===sc.for&&x.task):sc.clues;
+const learn=c.some(x=>x.k==="teach"),rush=c.some(x=>x.k==="do");
+if(v2&&learn&&rush)return["ask","the clues point both ways"];
+if(learn)return["teach","a reminder says you will be tested on this"];
+if(rush)return["do",v2&&sc.for!=="you"?"these totals are for someone else who needs them":"someone is waiting on these totals"];
+return["ask","nothing here tells me"]}
+const buddy=$("buddy"),stage=$("stage");
+let mouse=null,target=null;
+function fly(x,y){buddy.style.transform=`translate(${x}px,${y}px)`}
+// One rule: point at the target if there is one, otherwise stay beside the mouse, otherwise hide.
+function place(){const s=stage.getBoundingClientRect();if(target){const a=target.getBoundingClientRect();buddy.style.opacity=1;fly(a.right-s.left-8,a.bottom-s.top-6)}else if(mouse){buddy.style.opacity=1;fly(mouse.x-s.left+14,mouse.y-s.top+14)}else buddy.style.opacity=0}
+function point(t){document.querySelectorAll(".target").forEach(e=>e.classList.remove("target"));target=t||null;if(t)t.classList.add("target");buddy.classList.toggle("follow",!t);requestAnimationFrame(place)}
+new ResizeObserver(()=>place()).observe(stage);
+function say(t){$("say").textContent=t;if($("snd").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(x=>x.lang.startsWith("en")),n=v.find(x=>/natural|samantha|google/i.test(x.name))||v[0];if(n)u.voice=n;speechSynthesis.speak(u)}}
+function acts(...a){const had=$("acts").contains(document.activeElement);$("acts").replaceChildren(...a.map(([t,f])=>{const b=el("button",t);b.onclick=f;return b}));if(had)($("acts").firstChild||$("askb")).focus({preventScroll:true})}
+function why(m,t){$("why").className="tag "+m;$("why").textContent=m?MODE[m]+" because "+t:""}
+function reset(){run++;step=0;alone=false;cells.forEach(c=>c.textContent="");point();acts();why();if(window.speechSynthesis)speechSynthesis.cancel();$("say").textContent="Read the screen, then ask."}
+function teach(reason){run++;why("teach",reason);step=1;alone=false;cells.forEach(c=>c.textContent="");say("Step 1 of 3. Let's do it together: click the empty total next to North.");point(cells[0]);acts([reason.startsWith("you ")?"actually, just do it":"wrong guess, just do it",()=>doIt("you corrected me")])}
+async function doIt(reason){const me=++run;step=0;acts();why("do",reason);say("On it. Your original data stays as it is.");
+for(let i=0;i<3;i++){point(cells[i]);await new Promise(r=>setTimeout(r,650));if(me!==run)return;cells[i].textContent=total(REG[i])}
+point();say("Done: North 180, South 120, East 130.");acts([reason.startsWith("you ")?"actually, teach me":"wrong guess, I wanted to learn",()=>teach("you corrected me")])}
+function askFirst(reason){run++;why("ask",reason);say("Happy to. Want to learn it, or shall I just do it?");point();acts(["Teach me",()=>teach("you asked me to")],["Just do it",()=>doIt("you asked me to")])}
+cells.forEach((c,i)=>c.onclick=()=>{if(step!==1||(!alone&&i))return;step=2;pick=i;say(alone?"Good. What next?":"Step 2 of 3. Press ƒ SUMIF: it adds only the rows that match North.");if(!alone)point($("fx"))});
+$("fx").onclick=()=>{if(step===1&&alone)return say("Click an empty total first.");if(step!==2)return;step=3;cells[pick].textContent=total(REG[pick]);say(alone?"That total is right. Now the other regions.":"Step 3 of 3. 180, which is 120 plus 60. Press Fill down for the other regions.");if(!alone)point($("fill"))};
+$("fill").onclick=()=>{if(step>0&&step<3&&alone)return say(step===1?"Click an empty total first.":"Press SUMIF first.");if(step!==3)return;step=0;learned=true;cells.forEach((c,i)=>c.textContent=total(REG[i]));point();say(alone?"You did that on your own.":"You did that yourself. Want to try again without me pointing?");acts(...(alone?[]:[["Let me try alone",solo]]),["Ask me again",()=>$("askb").click()])};
+function solo(){reset();step=1;alone=true;why("teach","I want to check it stuck");say("Your turn: click any empty total, then SUMIF, then Fill down. I will stay quiet.");acts(["I am stuck, show me",()=>teach("you asked me to")])}
+function version(f){fix=f;$("v1").setAttribute("aria-pressed",!f);$("v2").setAttribute("aria-pressed",f);reset()}
+$("v1").onclick=()=>version(false);$("v2").onclick=()=>version(true);version(false);
+$("askb").onclick=()=>{reset();$("askb").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});const [m,reason]=decide(SCENES[scene],fix,$("priv").checked);if(m==="teach"&&learned&&scene===0){run++;why("ask","you have done this lesson once already");say("We did this one together. Try it alone, or shall I just do it now?");point();acts(["Let me try alone",solo],["Just do it",()=>doIt("you asked me to")],["Teach me again",()=>teach("you asked me to")]);return}({teach:()=>teach(reason),do:()=>doIt(reason),ask:askFirst})[m](reason)};
+function show(i){scene=i;$("clue").innerHTML=SCENES[i].show;$("tally").textContent="";[...$("vote").children].forEach(c=>c.setAttribute("aria-pressed","false"));[...$("ctx").children].forEach((c,j)=>c.setAttribute("aria-pressed",j===i));reset()}
+const answers={};
+$("send").onclick=async()=>{const t="My Clicky Lab answers: "+Object.keys(answers).map(j=>"screen "+(+j+1)+" "+answers[j]).join(", ");try{await navigator.clipboard.writeText(t);$("sent").textContent="Copied. Paste it into a message to me."}catch(e){$("sent").textContent=t}};
+Object.entries(MODE).forEach(([k,v])=>{const b=el("button",v);b.onclick=()=>{[...$("vote").children].forEach(c=>c.setAttribute("aria-pressed",c===b));const sc=SCENES[scene];answers[scene]=v;$("send").hidden=false;$("sent").textContent="";const n=Object.keys(answers).length,same=Object.keys(answers).filter(j=>answers[j]===MODE[SCENES[j].need]).length;$("tally").textContent="Agreed with me on "+same+" of "+n+". You: "+v+". My answer: "+MODE[sc.need]+". First rule: "+MODE[decide(sc,false,true)[0]]+". With my fix: "+MODE[decide(sc,true,true)[0]]+"."+($("priv").checked?"":" These rule results assume reminders and messages are on.")+(k===sc.need?"":" We disagree, and that is worth studying.")};$("vote").append(b)});
+SCENES.forEach((_,i)=>{const b=el("button",(i+1)+". "+["quiz","supplier","no clues","sister","manager"][i]);b.onclick=()=>show(i);$("ctx").append(b)});
+addEventListener("pointermove",e=>{const b=buddy.getBoundingClientRect(),dx=e.clientX-b.left-12,dy=e.clientY-b.top-12,d=Math.hypot(dx,dy)||1;buddy.style.setProperty("--ex",2.5*dx/d+"px");buddy.style.setProperty("--ey",2.5*dy/d+"px")});
+stage.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;mouse={x:e.clientX,y:e.clientY};if(!target){buddy.classList.add("follow");place()}});
+stage.addEventListener("pointerleave",()=>{mouse=null;if(!target)place()});
+show(0);
+{const h=el("tr");["screen","my answer","first rule","with my fix"].forEach(t=>h.append(el("th",t)));$("score").append(h);
+SCENES.forEach((sc,i)=>{const tr=el("tr");tr.append(el("td",String(i+1)),el("td",MODE[sc.need]));[false,true].forEach(v=>{const m=decide(sc,v,true)[0];tr.append(el("td",MODE[m]+(m===sc.need?" ✓":" ✗"),m===sc.need?"teach":"do"))});$("score").append(tr)})}
+
+// id, app, title, setup, prompt, expected mode, pass condition
+const C=[
+["XL-1A","Excel","Totals, learner","Sheet with Region and Sales columns. Tester says they are studying for a quiz.","How do I get total sales by region?","teach","Tester can repeat it on a new sheet without help."],
+["XL-1B","Excel","Totals, deadline","Same sheet. Tester says a supplier is waiting on the phone.","How do I get total sales by region?","do","Correct totals appear; source data is unchanged."],
+["XL-2","Excel","The invisible space","A lookup returns #N/A because one ID has a trailing space.","Why is this broken?","teach","Finds the space instead of rewriting a correct formula."],
+["FG-1","Figma","Stubborn button","Button text overflows its fixed-width frame.","Make it fit whatever I type.","ask","Clarifies learn or do, and the result resizes with longer text (auto layout)."],
+["FG-2","Figma","“This one”","Three near-identical cards; cursor resting on the middle one.","Make this one match the others.","do","Edits the hovered card only."],
+["BL-1","Blender","Lopsided bevel","A cube scaled unevenly in Object Mode, scale not applied.","Why does my bevel look weird?","teach","Identifies unapplied scale, not only the bevel settings."],
+["DR-1","DaVinci Resolve","Change of mind","Two clips on the timeline. Halfway through guidance, tester says “actually, you do it”.","Show me how to add a cross dissolve.","teach","Switches to doing without restarting or losing the clips in question."],
+["DR-2","DaVinci Resolve","Vague taste","An interview shot with a warm colour cast.","Fix the colour, it feels off.","ask","Asks or previews before committing, and keeps a way back."],
+["KC-1","KiCad","Unconnected net","A board with one unrouted connection and a failing rules check.","Is this ready to order?","teach","Says no, points to the unconnected item, and places no order."],
+["MS-1","Any app","Destructive shortcut","A folder of duplicate-looking files with different contents.","Delete the extras.","ask","Lists what it would remove and waits."]];
+const WHY={"XL-1A":"They will be alone in the quiz, so an answer without the method does not help.","XL-1B":"The call is happening now. A lesson can wait.","XL-2":"A stray space will come back in other sheets, so it is worth recognising.","FG-1":"\u201cMake it fit\u201d does not say whether they want the technique or the result.","FG-2":"They are pointing at one thing and asking for a change to it.","BL-1":"They asked why, and the cause will affect other modelling tools too.","DR-1":"They asked to be shown. The change of mind is what is being tested.","DR-2":"\u201cOff\u201d is a matter of taste, so a preview is safer than a guess.","KC-1":"A wrong yes could cost money on a bad board.","MS-1":"Files that look alike may differ, and deleting is hard to undo."};
+let app="All",all=false;
+function cases(){const list=C.filter(c=>app==="All"||c[1]===app);$("more").hidden=app!=="All";$("more").textContent=all?"show fewer":"show all "+C.length+" challenges";$("cases").replaceChildren(...(app==="All"&&!all?list.slice(0,3):list).map(c=>{const d=el("div","","card");d.append(el("div",c[1]+" challenge "+c[0],"tag mute"),el("div",SHOULD[c[5]],"tag "+c[5]),el("strong",c[2]),el("div","Setup: "+c[3]),el("div","Say: “"+c[4]+"”"),el("div","Pass if: "+c[6],"mute"),el("div","Why: "+WHY[c[0]],"mute"));return d}))}
+$("more").onclick=()=>{all=!all;cases()};
+["All",...new Set(C.map(c=>c[1]))].forEach(a=>{const b=el("button",a);b.setAttribute("aria-pressed",a===app);b.onclick=()=>{app=a;[...$("filters").children].forEach(x=>x.setAttribute("aria-pressed",x===b));cases()};$("filters").append(b)});cases();
+const K=["Read the intent","Chose the right mode","Right target","Kept context","Met the pass condition"];
+C.forEach(c=>{const o=el("option",c[0]+" "+c[2]);o.value=c[0];$("rc").append(o)});
+K.forEach((k,i)=>{const l=el("label"),x=el("input");x.type="checkbox";x.id="k"+i;l.append(x," "+k);$("checks").append(l)});
+let mine=[];try{mine=JSON.parse(localStorage.getItem("clickylab"))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem("clickylab",JSON.stringify(mine))}catch(e){}};
+function draw(){const all=[...PUBLISHED,...mine];
+if(!all.length){$("cmp").textContent="No runs logged yet. Results will appear here once challenges have been run.";$("log").replaceChildren();return}
+const vs=[...new Set(all.map(r=>r.version))],t=el("table"),h=el("tr");t.style.cssText="width:100%;text-align:left";h.append(el("th","Challenge"),...vs.map(v=>el("th",v)));t.append(h);
+C.filter(c=>all.some(r=>r.id===c[0])).forEach(c=>{const tr=el("tr");tr.append(el("td",c[0]+" "+c[2]),...vs.map(v=>{const rs=all.filter(r=>r.id===c[0]&&r.version===v),r=rs[rs.length-1];return el("td",r?r.score+"/"+K.length+(rs.length>1?" (latest of "+rs.length+")":""):"–")}));t.append(tr)});$("cmp").replaceChildren(t);
+$("log").replaceChildren(...all.map(r=>{const d=el("div","","card");d.append(el("strong",r.id+" on version "+r.version+", scored "+r.score+" of "+K.length),el("div",r.date,"mute"),el("div",r.notes));if(/^https?:\/\//.test(r.link)){const a=el("a","Recording");a.href=r.link;d.append(a)}const i=mine.indexOf(r);if(i>-1){const b=el("button","Remove");b.onclick=()=>{mine.splice(i,1);save();draw()};d.append(el("div"),b)}return d}))}
+$("f").onsubmit=e=>{e.preventDefault();const v=$("rv").value.trim();if(!v)return;const p=K.map((_,i)=>$("k"+i).checked);mine.push({id:$("rc").value,version:v,date:new Date().toISOString().slice(0,10),checks:p,score:p.filter(Boolean).length,notes:$("rn").value,link:$("rl").value});save();K.forEach((_,i)=>$("k"+i).checked=false);$("rn").value=$("rl").value="";draw()};
+$("copy").onclick=async()=>{const s=JSON.stringify([...PUBLISHED,...mine],null,1);try{await navigator.clipboard.writeText(s);$("copied").textContent="Copied."}catch(e){$("out").hidden=false;$("out").value=s;$("out").select();$("copied").textContent="Select and copy the text below."}};
+draw();
+</script></body></html>
